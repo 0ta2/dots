@@ -16,5 +16,8 @@ dot_config/nvim
 .agents/skills/{{ . }}
 .claude/skills/{{ . }}
 {{   end }}
+.claude/settings.json
+.claude/CLAUDE.md
+.codex/rules/personal.rules
 .config/herdr/scheduler
 {{ end }}
