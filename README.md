@@ -26,7 +26,6 @@ mise run sync
 ```
 
 `sync` の手順は `mise.toml` の `tasks.sync.run` に記述している。
-次の順で実行し、途中で失敗したらそこで止まる。
 
 1. `git pull --ff-only` で更新する。同期定義の変更は次回の実行から使う。
 2. `chezmoi apply` で設定全体と管理対象スキル・リンクを反映する。
