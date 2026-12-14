@@ -1,112 +1,35 @@
 [settings]
-env_shell_expand = true
+# 一覧表示・exec 等でも走る遅延自動整理を止め、sync 最後の prune へ限定する。
+upgrade.auto_prune = false
 
 [vars]
-source = '~/ghq/github.com/0ta2/dots'
-brewfile = "${BREWFILE}"
+source = '{{config_root}}'
 
-#
-# chemoi
-#
 [tasks."chezmoi:add"]
 description = "chezmoi管理下に置くファイルを追加"
-run = "chezmoi --source={{vars.source}} add"
+run = 'chezmoi --source="{{vars.source}}" add'
 
 [tasks."chezmoi:template"]
 description = "chezmoiに管理下に置くファイルをテンプレートとして管理する"
-run = "chezmoi --source={{vars.source}} chattr template"
+run = 'chezmoi --source="{{vars.source}}" chattr template'
 
 [tasks."chezmoi:apply"]
 description = "chezmoiの反映"
-run = "chezmoi --source={{vars.source}} apply"
-
-[tasks."chezmoi:pull"]
-description = "dotsをfast-forward更新"
-run = "git -C {{vars.source}} pull --ff-only"
+run = 'chezmoi --source="{{vars.source}}" apply'
 
 [tasks."chezmoi:diff"]
 description = "chezmoiの差分確認"
-run = "chezmoi --source={{vars.source}} diff"
+run = 'chezmoi --source="{{vars.source}}" diff'
 
 [tasks."chezmoi:status"]
 description = "chezmoiのstatus確認"
-run = "chezmoi --source={{vars.source}} status"
-
-#
-# Claude Code mods
-#
-[tasks."mods:check"]
-description = "dot_claude/mods の test・validate・tsc を回す (引数で mod を絞れる)"
-run = "bash scripts/mods-check.sh"
-
-#
-# homebrew
-#
-[tasks."brew:sync"]
-description = "Brewのsync"
-run = [
-    "brew bundle cleanup --install --force --file={{vars.brewfile}}",
-]
-
+run = 'chezmoi --source="{{vars.source}}" status'
 
 [tasks."sync"]
-description = "dotsを更新・反映 + Codex設定マージ"
-run = [
-    "mise run chezmoi:pull",
-    "mise run chezmoi:apply",
-    "{{vars.source}}/scripts/codex-config-sync/sync.py",
-]
-
-[tasks."install"]
-description = "初回セットアップ (不足ツール・skill・plugin を導入し、最後に sync)"
-run = [
-    "mise run chezmoi:apply",
-    "mise install",
-    "mise run brew:sync",
-    "mise run skill:install",
-    "mise run plugin:install",
-    "mise run sync",
-]
-
-[tasks."update"]
-description = "全ツールの更新 (brew/gh拡張/mise/skill/uv tool)、最後に sync"
-run = [
-    "brew update",
-    "brew upgrade",
-    "gh extension upgrade --all",
-    "mise upgrade",
-    "mise run skill:update",
-    "uv tool upgrade --all",
-    "mise run sync",
-]
+description = "dots・管理ツール・スキルを更新して反映し、成功後に未使用miseツールを整理"
+dir = "{{vars.source}}"
+run = 'bash "{{vars.source}}/scripts/sync.sh"'
 
 [tasks."security:sshd-harden"]
 description = "sshd をパスワード認証なし・鍵認証のみに制限する (sudo 必要、手動実行)"
 run = "~/.local/bin/dots-sshd-harden"
-
-[tasks."skill:install"]
-description = "スキルのインストール (ネイティブ plugin 経路が無いものだけをここで管理する)"
-run = """
-npx --yes skills add herdrdev/herdr --skill herdr --global \
-    --agent claude-code --agent codex --yes
-"""
-
-[tasks."skill:update"]
-description = "スキルの更新"
-run = [
-    "npx --yes skills update --global --yes",
-]
-
-[tasks."plugin:install"]
-description = "Claude Code / Codex の plugin インストール"
-run = """
-# Claude Code: 対象は dot_claude/settings.json の enabledPlugins が正 (chezmoi:apply の後に実行する)
-jq -r '.enabledPlugins | to_entries[] | select(.value) | .key' ~/.claude/settings.json \
-    | xargs -n1 claude plugin install
-# Codex: openai-primary-runtime/openai-bundled 系のデフォルト plugin は codex login 後に
-# アプリ自身が有効化するため対象外。ここでは能動的に入れた追加分のみを列挙する
-# (要 codex login 済み。未ログインだと marketplace が見えず not found になる)
-codex plugin add superpowers@openai-curated
-codex plugin marketplace add heptameta/heptabase-cli-skills
-codex plugin add heptabase@heptabase-cli-skills
-"""
