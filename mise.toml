@@ -30,7 +30,6 @@ run = [
     'brew bundle install --upgrade --file="{{vars.source}}/Brewfile"',
     "mise install",
     "mise upgrade --no-prune",
-    "mise exec -- npx --yes skills add herdrdev/herdr --skill herdr --global --agent claude-code --agent codex --yes",
     'mise exec -- bash "{{vars.source}}/scripts/sync-claude-plugins.sh" "{{vars.source}}/dot_claude/settings.json"',
     'mise exec -- "{{vars.source}}/scripts/codex-config-sync/sync.py"',
     "mise prune --tools",

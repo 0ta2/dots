@@ -34,10 +34,9 @@ mise run sync
 3. Brewfile に列挙された対象を導入・更新する。
 4. `mise install` で不足ツールを導入する。
 5. `mise upgrade --no-prune` で設定の範囲内を更新する。固定バージョンは変更しない。
-6. 外部スキルは宣言済みの `herdrdev/herdr` の `herdr` だけを同期する。
-7. dots の Claude 設定で有効なプラグインを user scope へ導入する。
-8. Codex の共通設定を既存設定にマージする。
-9. 先行コマンドの成功後に `mise prune --tools` で不要バージョンを整理する。
+6. dots の Claude 設定で有効なプラグインを user scope へ導入する。
+7. Codex の共通設定を既存設定にマージする。
+8. 先行コマンドの成功後に `mise prune --tools` で不要バージョンを整理する。
 
 mise の通常の自動整理は抑止しない。
 Homebrew の強制整理、Brewfile 外の全件更新、gh 拡張・uv tool・skills の全件更新は行わない。
