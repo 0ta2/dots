@@ -15,10 +15,9 @@ REAL_JQ = shutil.which("jq")
 REAL_GIT = shutil.which("git")
 
 STUB = r'''#!/usr/bin/python3
-import json, os, pathlib, shutil, subprocess, sys
+import json, os, pathlib, sys
 name = pathlib.Path(sys.argv[0]).name
 args = sys.argv[1:]
-root = pathlib.Path(os.environ["TEST_ROOT"])
 home = pathlib.Path(os.environ["HOME"])
 log = pathlib.Path(os.environ["TEST_LOG"])
 event = [name] + args
@@ -30,27 +29,6 @@ if os.environ.get("FAIL") == token or (os.environ.get("FAIL_PREFIX") and token.s
 if name == "git":
     if os.environ.get("USE_REAL_GIT"):
         os.execv(os.environ["REAL_GIT"], [os.environ["REAL_GIT"]] + args)
-    if args == ["status", "--porcelain"]:
-        print(os.environ.get("DIRTY", ""), end="")
-    elif args == ["pull", "--ff-only"] and os.environ.get("UPDATE"):
-        update = pathlib.Path(os.environ["UPDATE"])
-        for source in update.rglob("*"):
-            if source.is_file():
-                target = root / source.relative_to(update)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(source, target)
-elif name == "chezmoi":
-    args = args[1:]  # --source=...
-    if args[0] == "execute-template":
-        print(home / "Brewfile" if os.environ.get("GUEST") else root / "Brewfile", end="")
-    elif args[0] == "managed":
-        print(os.environ["MANAGED"], end="")
-    elif args[0] == "cat":
-        print(os.environ["SETTINGS"], end="")
-    elif args == ["apply"]:
-        target = home / ".claude/settings.json"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(os.environ["SETTINGS"])
 elif name == "mise":
     if args[0] == "run":
         os.execv(os.environ["REAL_MISE"], [os.environ["REAL_MISE"]] + args)
@@ -59,12 +37,11 @@ elif name == "mise":
 elif name == "claude":
     state = home / "installed.json"
     installed = json.loads(state.read_text()) if state.exists() else []
-    if args == ["plugin", "list", "--json"]:
-        print(os.environ.get("PLUGIN_JSON", json.dumps(installed)))
-    elif args[:2] == ["plugin", "install"]:
-        plugin = args[2] if "@" in args[2] else args[2] + "@custom"
-        installed.append({"id": plugin, "scope": "user"})
-        state.write_text(json.dumps(installed))
+    if args[:2] == ["plugin", "install"]:
+        plugin = args[2] + "@custom"
+        if not any(entry == {"id": plugin, "scope": "user"} for entry in installed):
+            installed.append({"id": plugin, "scope": "user"})
+            state.write_text(json.dumps(installed))
 elif name == "brew":
     assert args[:3] == ["bundle", "install", "--upgrade"]
     assert os.environ["HOMEBREW_NO_INSTALL_CLEANUP"] == "1"
@@ -113,19 +90,22 @@ class SyncTest(unittest.TestCase):
             target.write_text(STUB)
             target.chmod(0o755)
         (self.bin / "jq").symlink_to(REAL_JQ)
+        (self.root / "dot_claude").mkdir()
         self.env = isolated(self.home)
-        self.env.update(PATH=str(self.bin) + ":/usr/bin:/bin", TEST_ROOT=str(self.root),
+        self.env.update(PATH=str(self.bin) + ":/usr/bin:/bin",
                         TEST_LOG=str(self.base / "events"), REAL_MISE=REAL_MISE, REAL_GIT=REAL_GIT,
-                        MANAGED=".config/mise/config.toml\n.agents/skills/dig/SKILL.md\n.claude/skills/dig\n.claude/settings.json\n",
                         SETTINGS=json.dumps({
                             "enabledPlugins": {"one@custom": True, "off@custom": False},
                             "extraKnownMarketplaces": {"custom": {"source": {"source": "github", "repo": "owner/plugins"}}}
                         }),
                         HOMEBREW_BUNDLE_INSTALL_CLEANUP="1",
                         HOMEBREW_BUNDLE_FORCE_INSTALL_CLEANUP="1")
+        (self.root / "dot_claude/settings.json").write_text(self.env["SETTINGS"])
 
     def run_sync(self, **changes):
         env = dict(self.env, **changes)
+        if "SETTINGS" in changes:
+            (self.root / "dot_claude/settings.json").write_text(changes["SETTINGS"])
         result = subprocess.run([REAL_MISE, "run", "sync"],
                                 cwd=self.root, env=env, text=True, capture_output=True)
         log = Path(self.env["TEST_LOG"])
@@ -141,8 +121,7 @@ class SyncTest(unittest.TestCase):
         steps = []
         for e in events:
             if e[:2] == ["chezmoi", "--source=" + str(self.root)] and e[2] == "apply":
-                steps.append("config" if any(".config/mise/" in p for p in e) else
-                             "skills" if len(e) > 3 else "apply")
+                steps.append("config" if any(".config/mise/" in p for p in e) else "apply")
             elif e[:3] == ["git", "pull", "--ff-only"]:
                 steps.append("pull")
             elif e[0] in ["brew", "npx", "codex-merge"]:
@@ -152,22 +131,21 @@ class SyncTest(unittest.TestCase):
             elif e[:3] == ["claude", "plugin", "install"]:
                 steps.append("plugin")
         self.assertEqual(steps, ["pull", "config", "brew", "install", "upgrade",
-                                 "skills", "npx", "apply", "plugin", "codex-merge", "prune"])
+                                 "npx", "apply", "plugin", "codex-merge", "prune"])
         self.assertIn(["mise", "upgrade", "--no-prune"], events)
         self.assertEqual(events[-1], ["mise", "prune", "--tools"])
         before = len(events)
+        installed = (self.home / "installed.json").read_text()
         result, events = self.run_sync()
         self.assert_success(result)
-        self.assertFalse(any(e[:3] == ["claude", "plugin", "install"] for e in events[before:]))
+        self.assertTrue(any(e[:3] == ["claude", "plugin", "install"] for e in events[before:]))
+        self.assertEqual((self.home / "installed.json").read_text(), installed)
 
     def test_failures_never_prune(self):
-        for fail in ["git status", "git pull", "chezmoi --source=" + str(self.root) + " managed",
-                     "chezmoi --source=" + str(self.root) + " apply --parent-dirs -- " + str(self.home / ".config/mise"),
-                     "chezmoi --source=" + str(self.root) + " apply --parent-dirs -- " + str(self.home / ".agents/skills"),
-                     "chezmoi --source=" + str(self.root) + " cat",
+        for fail in ["git pull",
+                     "chezmoi --source=" + str(self.root) + " apply --parent-dirs",
                      "brew bundle", "mise install", "mise upgrade", "npx ",
-                     "claude plugin list", "claude plugin install",
-                     "codex-merge"]:
+                     "claude plugin install", "codex-merge"]:
             with self.subTest(fail=fail):
                 Path(self.env["TEST_LOG"]).unlink(missing_ok=True)
                 (self.home / "installed.json").unlink(missing_ok=True)
@@ -177,34 +155,6 @@ class SyncTest(unittest.TestCase):
 
     def test_full_apply_failure_never_prunes(self):
         result, events = self.run_sync(FAIL="chezmoi --source=" + str(self.root) + " apply")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(any(e[:2] == ["mise", "prune"] for e in events))
-
-    def test_dirty_and_missing_brewfile_stop_before_pull(self):
-        result, events = self.run_sync(DIRTY=" M README.md")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn(["git", "pull", "--ff-only"], events)
-        Path(self.env["TEST_LOG"]).unlink()
-        (self.home / "Brewfile").unlink()
-        result, events = self.run_sync(GUEST="1")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn(["git", "pull", "--ff-only"], events)
-
-    def test_guest_excludes_personal_plugins_and_skills(self):
-        result, events = self.run_sync(GUEST="1",
-            MANAGED=".config/mise/config.toml\n.agents/skills/dig/SKILL.md\n")
-        self.assert_success(result)
-        self.assertFalse(any(e[0] == "claude" for e in events))
-        self.assertIn(["brew", "bundle", "install", "--upgrade", "--file=" + str(self.home / "Brewfile")], events)
-        self.assertFalse(any("brainstorming" in p for e in events for p in e))
-
-    def test_no_mise_target_stops(self):
-        result, events = self.run_sync(MANAGED=".agents/skills/dig/SKILL.md\n")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(any(e[0] == "brew" for e in events))
-
-    def test_malformed_plugin_list_blocks_prune(self):
-        result, events = self.run_sync(PLUGIN_JSON="{}")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(any(e[:2] == ["mise", "prune"] for e in events))
 
@@ -221,17 +171,6 @@ class SyncTest(unittest.TestCase):
         self.assert_success(result)
         self.assertIn(["claude", "plugin", "install", "one", "--marketplace",
                        "anthropics/claude-plugins-official", "--scope", "user"], events)
-
-    def test_real_mise_reloads_updated_recipe(self):
-        update = self.base / "updated"
-        update.mkdir()
-        new_task = (ROOT / "mise.toml").read_text().replace(
-            "set -euo pipefail", 'set -euo pipefail\necho updated-definition > "$HOME/updated"\nexit 0')
-        (update / "mise.toml").write_text(new_task)
-        result, events = self.run_sync(UPDATE=str(update))
-        self.assert_success(result)
-        self.assertEqual((self.home / "updated").read_text(), "updated-definition\n")
-        self.assertFalse(any(e[0] == "brew" for e in events))
 
     def test_actual_mise_public_entries_and_prune_setting(self):
         env = dict(self.env, PATH="/usr/bin:/bin", MISE_TRUSTED_CONFIG_PATHS=str(self.base))
@@ -311,19 +250,21 @@ class SyncTest(unittest.TestCase):
             self.git(upstream, "config", key, value)
         return upstream
 
-    def test_actual_git_pull_restarts_updated_mise_definition(self):
+    def test_actual_git_pull_uses_updated_definition_on_next_run(self):
         upstream = self.prepare_remote()
         config = upstream / "mise.toml"
         config.write_text(config.read_text().replace(
-            "set -euo pipefail", 'set -euo pipefail\necho updated > "$HOME/updated"\nexit 0'))
+            '"mise install",', """'echo updated > "$HOME/updated"',"""))
         self.git(upstream, "add", ".")
         self.git(upstream, "commit", "-m", "updated definition")
         self.git(upstream, "push")
         result, events = self.run_sync(USE_REAL_GIT="1")
         self.assert_success(result)
-        self.assertEqual((self.home / "updated").read_text(), "updated\n")
+        self.assertFalse((self.home / "updated").exists())
         self.assertEqual(self.git(self.root, "rev-parse", "HEAD"), self.git(upstream, "rev-parse", "HEAD"))
-        self.assertFalse(any(e[0] == "brew" for e in events))
+        result, _ = self.run_sync(USE_REAL_GIT="1")
+        self.assert_success(result)
+        self.assertEqual((self.home / "updated").read_text(), "updated\n")
 
     def test_actual_git_divergence_stops_before_apply(self):
         upstream = self.prepare_remote()

@@ -15,8 +15,7 @@ mise trust
 mise run sync
 ```
 
-ユーザー名が `0ta2` のときはリポジトリの `Brewfile`、それ以外は `~/Brewfile` を使う。
-後者は自分で用意してから実行する。`BREWFILE` の export や事前の全体 apply は不要。
+リポジトリの `Brewfile` を使う。`BREWFILE` の export や事前の全体 apply は不要。
 Brewfile の App Store アプリには App Store のログイン、Claude プラグインには Claude の認証・
 marketplace へのアクセスが必要。Codex のログインと任意の追加プラグイン導入は自分で行う。
 
@@ -30,22 +29,22 @@ mise run sync
 `sync` の手順は `mise.toml` の `tasks.sync.run` に記述している。
 次の順で実行し、途中で失敗したらそこで止まる。
 
-1. 必須コマンド、Brewfile、dots の未コミット変更を確認する。
-2. `git pull --ff-only` で更新し、更新後の mise タスク定義で再開する。
-3. chezmoi の管理対象に含まれる mise 設定だけを先行反映する。
-4. Brewfile に列挙された対象を導入・更新する。
-5. `mise install`、`mise upgrade --no-prune` で設定の範囲内を導入・更新する。固定バージョンは変更しない。
-6. dots の管理対象スキルとリンクを反映し、外部スキルは宣言済みの `herdrdev/herdr` の `herdr` だけを同期する。
-7. `chezmoi apply` で設定全体を反映する。
-8. dots の Claude 設定が管理対象のユーザーだけ、有効な宣言のうち user scope に未導入のプラグインを導入する。
+1. `git pull --ff-only` で更新する。同期定義の変更は次回の実行から使う。
+2. mise 設定だけを先行反映する。
+3. Brewfile に列挙された対象を導入・更新する。
+4. `mise install` で不足ツールを導入する。
+5. `mise upgrade --no-prune` で設定の範囲内を更新する。固定バージョンは変更しない。
+6. 外部スキルは宣言済みの `herdrdev/herdr` の `herdr` だけを同期する。
+7. `chezmoi apply` で設定全体と管理対象スキル・リンクを反映する。
+8. dots の Claude 設定で有効なプラグインを user scope へ導入する。
 9. Codex の共通設定を既存設定にマージする。
 10. 全工程の成功後だけ `mise prune --tools` で不要バージョンを整理する。
 
 mise の遅延自動整理もこのリポジトリでは無効にし、整理を最後へ限定する。
 Homebrew の強制整理、Brewfile 外の全件更新、gh 拡張・uv tool・skills の全件更新は行わない。
-スキルや Claude 設定の選択は chezmoi の管理対象一覧に従い、ユーザー別の除外を維持する。
-失敗原因を解消したら同じ `mise run sync` を再実行する。成功済み工程は再確認され、
-導入済みの Claude プラグインを再導入しない。更新・設定反映は段階的で、失敗時の巻き戻しは行わない。
+通常の `chezmoi apply` は既存のユーザー別除外に従う。
+失敗原因を解消したら同じ `mise run sync` を再実行する。
+導入済みの Claude プラグインの扱いは CLI に任せる。更新・設定反映は段階的で、失敗時の巻き戻しは行わない。
 
 Claude の初回起動時の自動取得には依存せず、`sync` が不足分の導入完了まで待つ。
 未登録 marketplace の追加と導入には Claude Code 2.1.292 以降の
