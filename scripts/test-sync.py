@@ -53,25 +53,17 @@ elif name == "chezmoi":
         target.write_text(os.environ["SETTINGS"])
 elif name == "mise":
     if args[0] == "run":
-        if os.environ.get("USE_REAL_MISE"):
-            os.execv(os.environ["REAL_MISE"], [os.environ["REAL_MISE"]] + args)
-        os.execv("/bin/bash", ["bash", str(root / "scripts/sync.sh"), "--after-pull"])
+        os.execv(os.environ["REAL_MISE"], [os.environ["REAL_MISE"]] + args)
     elif args[0] == "exec":
         os.execvp(args[2], args[2:])
 elif name == "claude":
     state = home / "installed.json"
     installed = json.loads(state.read_text()) if state.exists() else []
-    markets_file = home / "marketplaces.json"
-    markets = json.loads(markets_file.read_text()) if markets_file.exists() else []
     if args == ["plugin", "list", "--json"]:
         print(os.environ.get("PLUGIN_JSON", json.dumps(installed)))
-    elif args == ["plugin", "marketplace", "list", "--json"]:
-        print(json.dumps(markets))
-    elif args[:3] == ["plugin", "marketplace", "add"]:
-        markets.append({"name": "custom"})
-        markets_file.write_text(json.dumps(markets))
     elif args[:2] == ["plugin", "install"]:
-        installed.append({"id": args[2], "scope": "user"})
+        plugin = args[2] if "@" in args[2] else args[2] + "@custom"
+        installed.append({"id": plugin, "scope": "user"})
         state.write_text(json.dumps(installed))
 elif name == "brew":
     assert args[:3] == ["bundle", "install", "--upgrade"]
@@ -102,14 +94,14 @@ class SyncTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="dots-sync-")
         self.addCleanup(self.tmp.cleanup)
-        self.base = Path(self.tmp.name)
+        self.base = Path(self.tmp.name).resolve()
         self.home = self.base / "home"
         self.root = self.base / "repo with spaces"
         self.bin = self.base / "bin"
         self.home.mkdir()
         self.bin.mkdir()
         (self.root / "scripts/codex-config-sync").mkdir(parents=True)
-        for name in ["scripts/sync.sh", "scripts/sync-claude-plugins.sh", "mise.toml"]:
+        for name in ["scripts/sync-claude-plugins.sh", "mise.toml"]:
             shutil.copyfile(ROOT / name, self.root / name)
         (self.root / "Brewfile").touch()
         (self.home / "Brewfile").touch()
@@ -134,8 +126,7 @@ class SyncTest(unittest.TestCase):
 
     def run_sync(self, **changes):
         env = dict(self.env, **changes)
-        command = [REAL_MISE, "run", "sync"] if env.get("ENTRY_MISE") else ["/bin/bash", str(self.root / "scripts/sync.sh")]
-        result = subprocess.run(command,
+        result = subprocess.run([REAL_MISE, "run", "sync"],
                                 cwd=self.root, env=env, text=True, capture_output=True)
         log = Path(self.env["TEST_LOG"])
         events = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
@@ -175,12 +166,11 @@ class SyncTest(unittest.TestCase):
                      "chezmoi --source=" + str(self.root) + " apply --parent-dirs -- " + str(self.home / ".agents/skills"),
                      "chezmoi --source=" + str(self.root) + " cat",
                      "brew bundle", "mise install", "mise upgrade", "npx ",
-                     "claude plugin list", "claude plugin marketplace add", "claude plugin install",
+                     "claude plugin list", "claude plugin install",
                      "codex-merge"]:
             with self.subTest(fail=fail):
                 Path(self.env["TEST_LOG"]).unlink(missing_ok=True)
                 (self.home / "installed.json").unlink(missing_ok=True)
-                (self.home / "marketplaces.json").unlink(missing_ok=True)
                 result, events = self.run_sync(FAIL_PREFIX=fail)
                 self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertFalse(any(e[:2] == ["mise", "prune"] for e in events))
@@ -222,18 +212,23 @@ class SyncTest(unittest.TestCase):
         (self.home / "installed.json").write_text('[{"id":"one@custom","scope":"project"}]')
         result, events = self.run_sync()
         self.assert_success(result)
-        self.assertIn(["claude", "plugin", "install", "one@custom", "--scope", "user"], events)
+        self.assertIn(["claude", "plugin", "install", "one", "--marketplace", "owner/plugins", "--scope", "user"], events)
 
-    def test_real_mise_reloads_updated_task_and_script(self):
+    def test_first_official_plugin_supplies_marketplace_source(self):
+        settings = json.loads((ROOT / "dot_claude/settings.json").read_text())
+        settings["enabledPlugins"] = {"one@claude-plugins-official": True}
+        result, events = self.run_sync(SETTINGS=json.dumps(settings))
+        self.assert_success(result)
+        self.assertIn(["claude", "plugin", "install", "one", "--marketplace",
+                       "anthropics/claude-plugins-official", "--scope", "user"], events)
+
+    def test_real_mise_reloads_updated_recipe(self):
         update = self.base / "updated"
-        (update / "scripts").mkdir(parents=True)
+        update.mkdir()
         new_task = (ROOT / "mise.toml").read_text().replace(
-            "run = 'bash \"{{vars.source}}/scripts/sync.sh\"'",
-            "run = 'bash \"{{vars.source}}/scripts/new-sync.sh\"'")
+            "set -euo pipefail", 'set -euo pipefail\necho updated-definition > "$HOME/updated"\nexit 0')
         (update / "mise.toml").write_text(new_task)
-        (update / "scripts/new-sync.sh").write_text(
-            '#!/bin/bash\nprintf "updated-definition\\n" > "$HOME/updated"\n')
-        result, events = self.run_sync(USE_REAL_MISE="1", UPDATE=str(update))
+        result, events = self.run_sync(UPDATE=str(update))
         self.assert_success(result)
         self.assertEqual((self.home / "updated").read_text(), "updated-definition\n")
         self.assertFalse(any(e[0] == "brew" for e in events))
@@ -320,13 +315,11 @@ class SyncTest(unittest.TestCase):
         upstream = self.prepare_remote()
         config = upstream / "mise.toml"
         config.write_text(config.read_text().replace(
-            "run = 'bash \"{{vars.source}}/scripts/sync.sh\"'",
-            "run = 'bash \"{{vars.source}}/scripts/new-sync.sh\"'"))
-        (upstream / "scripts/new-sync.sh").write_text('echo updated > "$HOME/updated"\n')
+            "set -euo pipefail", 'set -euo pipefail\necho updated > "$HOME/updated"\nexit 0'))
         self.git(upstream, "add", ".")
         self.git(upstream, "commit", "-m", "updated definition")
         self.git(upstream, "push")
-        result, events = self.run_sync(USE_REAL_MISE="1", USE_REAL_GIT="1", ENTRY_MISE="1")
+        result, events = self.run_sync(USE_REAL_GIT="1")
         self.assert_success(result)
         self.assertEqual((self.home / "updated").read_text(), "updated\n")
         self.assertEqual(self.git(self.root, "rev-parse", "HEAD"), self.git(upstream, "rev-parse", "HEAD"))

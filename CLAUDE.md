@@ -21,7 +21,8 @@ mise run security:sshd-harden   # sudo 必要、手動実行のみ
 ```
 
 `sync` の詳細な順序と初回の前提は README を参照する。
-`scripts/sync.sh` は pull 後に更新済みのタスクで再開し、mise 設定だけ先行反映する。
+同期の順序は `mise.toml` の `tasks.sync.run` に記述する。
+pull 後に更新済みのタスクで再開し、mise 設定だけ先行反映する。
 導入・更新・設定マージがすべて成功するまで prune しない。
 Brewfile 外、gh 拡張、uv tool、skills の全件更新は禁止する。
 mise の遅延自動整理はローカル設定で無効化し、最後の明示的な prune に限定する。

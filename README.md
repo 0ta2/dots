@@ -27,10 +27,11 @@ cd ~/ghq/github.com/0ta2/dots
 mise run sync
 ```
 
-`sync` は次の順で実行し、途中で失敗したらそこで止まる。
+`sync` の手順は `mise.toml` の `tasks.sync.run` に記述している。
+次の順で実行し、途中で失敗したらそこで止まる。
 
 1. 必須コマンド、Brewfile、dots の未コミット変更を確認する。
-2. `git pull --ff-only` で更新し、更新後の mise タスク・スクリプトで再開する。
+2. `git pull --ff-only` で更新し、更新後の mise タスク定義で再開する。
 3. chezmoi の管理対象に含まれる mise 設定だけを先行反映する。
 4. Brewfile に列挙された対象を導入・更新する。
 5. `mise install`、`mise upgrade --no-prune` で設定の範囲内を導入・更新する。固定バージョンは変更しない。
@@ -45,6 +46,10 @@ Homebrew の強制整理、Brewfile 外の全件更新、gh 拡張・uv tool・s
 スキルや Claude 設定の選択は chezmoi の管理対象一覧に従い、ユーザー別の除外を維持する。
 失敗原因を解消したら同じ `mise run sync` を再実行する。成功済み工程は再確認され、
 導入済みの Claude プラグインを再導入しない。更新・設定反映は段階的で、失敗時の巻き戻しは行わない。
+
+Claude の初回起動時の自動取得には依存せず、`sync` が不足分の導入完了まで待つ。
+未登録 marketplace の追加と導入には Claude Code 2.1.292 以降の
+[`plugin install --marketplace`](https://code.claude.com/docs/en/plugins/install#add-and-install-from-your-shell) を使う。
 
 公開タスクは `sync`、`chezmoi:apply/add/template/diff/status`、
 `security:sshd-harden` のみ。`chezmoi:apply` は設定反映だけを行い、
