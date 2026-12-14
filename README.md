@@ -1,35 +1,27 @@
 # dots
 
-## セットアップ (初回のみ、2段階)
+## 初回の準備
 
-### 1. chezmoi を導入し dots を取得する (反映はしない)
-
-```bash
-sh -c "$(curl -fsLS get.chezmoi.io)" -- -b $HOME/.local/bin init --source=~/ghq/github.com/0ta2/dots git@github.com:0ta2/dots.git
-```
-
-### 2. Homebrew と mise を用意して初回セットアップする
+macOS の Command Line Tools、GitHub の SSH 認証、Homebrew、chezmoi、mise を先に用意する。
+Homebrew が未導入なら [公式手順](https://brew.sh/) に従って自分で導入する。
 
 ```bash
-~/ghq/github.com/0ta2/dots/bootstrap.sh
+eval "$(/opt/homebrew/bin/brew shellenv)"
+brew install chezmoi mise
+chezmoi init --source="$HOME/ghq/github.com/0ta2/dots" git@github.com:0ta2/dots.git
+cd "$HOME/ghq/github.com/0ta2/dots"
+mise trust
+mise run sync
 ```
-
-Homebrew・mise を導入した後 `mise run install` (ドットファイル反映・不足ツール・skill・plugin の
-導入・Codex 設定同期) を実行する。
 
 ## 日常のコマンド
 
 ```bash
-mise run chezmoi:pull  # git pull --ff-only で更新
-mise run sync          # pullしてからドットファイルを反映 + Codex設定マージ
-mise run update        # brew/mise/skill/uv tool の更新、最後に sync
+cd ~/ghq/github.com/0ta2/dots
+mise run sync
 ```
 
-直接 chezmoi コマンドを実行する場合は下記の通り:
-
-```bash
-~/.local/bin/chezmoi --source=~/ghq/github.com/0ta2/dots apply
-```
+`sync` の実行順は [`mise.toml`](mise.toml) の `tasks.sync.run` に定義している。
 
 ## mac セットアップ
 

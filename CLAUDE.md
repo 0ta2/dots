@@ -8,39 +8,27 @@
 
 ## よく使うコマンド
 
-タスクはすべて `mise.toml` に定義されており、`mise run <タスク名>` で実行します:
+`mise.toml` で公開しているタスクは次のとおりです。
 
 ```bash
-# chezmoi
-mise run chezmoi:apply     # ドットファイルを適用 (ネットワーク・sudo は行わない)
-mise run chezmoi:pull      # git pull --ff-only で更新
-mise run chezmoi:diff      # 差分確認
-mise run chezmoi:status    # status確認
-mise run chezmoi:add       # ファイルをchezmoi管理下に追加
-mise run chezmoi:template  # ファイルをテンプレートとして管理
-
-# Claude Code mods (dot_claude/mods/)
-mise run mods:check            # 全 mod の test・validate・tsc
-mise run mods:check -- imadoko # mod を絞る
-
-# homebrew
-mise run brew:sync         # Brewfileを元にパッケージを同期
-
-# 日常
-mise run sync                 # chezmoi:pull + chezmoi:apply + Codex設定マージ
-mise run install               # 初回セットアップ (不足ツール・skill・plugin を導入し、最後に sync)
-mise run update                 # 全ツールの更新 (brew/gh拡張/mise/skill/uv tool)、最後に sync
-mise run security:sshd-harden  # sshd を鍵認証のみに制限 (sudo 必要、手動実行のみ)
-
-# 初回のみ (mise が無い状態から): bootstrap.sh が Homebrew と mise を用意して install へ引き渡す
-./bootstrap.sh
+mise run sync                  # 取得・導入・更新・設定反映・不要なmiseバージョンの整理
 ```
 
-責務の分離: `apply` はドットファイル反映のみ (ネットワーク・ツール導入・sudo なし)。`pull` は
-`git pull --ff-only` で dots を更新する。`sync` は `pull`、`apply`、Codex 設定マージを順に行う。
-`install`/`update` は
-それぞれの用途のツール導入を行い、最後に `sync` を呼ぶ。`bootstrap.sh` は mise が無い初回だけの
-入口で、Homebrew と mise を用意したら `mise run install` に処理を渡す。
+### chezmoi
+
+```bash
+mise run chezmoi:apply          # ドットファイルの反映
+mise run chezmoi:diff           # 差分確認
+mise run chezmoi:status         # 管理状態の確認
+mise run chezmoi:add            # ファイルを管理下へ追加
+mise run chezmoi:template       # テンプレート化
+```
+
+### SSH設定
+
+```bash
+mise run security:sshd-harden   # sudo 必要、手動実行のみ
+```
 
 直接 chezmoi コマンドを実行する場合は `--source` を指定する:
 ```bash
@@ -65,7 +53,7 @@ selene dot_config/nvim/
 
 ## Claude Code mods
 
-- `dot_claude/mods/` の mod を変えた PR は、出す前に `mise run mods:check` を通す。`claude plugin test` /
+- `dot_claude/mods/` の mod を変えた PR は、出す前に `bash scripts/mods-check.sh` を通す。`claude plugin test` /
   `validate` は型を見ないので、`tsc --noEmit` まで回す (`kind === 'directory'` のような型の食い違いが test を素通りした)
 - tsc の型定義はセッションが mod を読み込んだときに `~/.claude/mods/<mod>/.claude-plugin/types/` へ生成され、リポジトリには無い。
   まだ読み込まれていない mod は、読み込み済みの別の mod の型定義を借りて回す (MCP の一覧以外は mod 間で同じ)
@@ -78,8 +66,8 @@ selene dot_config/nvim/
 - `.tmpl` suffix → Go テンプレートとして処理される
 
 `run_once_`/`run_onchange_` (chezmoi apply に自動フックするスクリプト) は現在未使用。
-ネットワーク・sudo を伴う処理は `apply` の副作用にせず、`bootstrap.sh`/`mise run install`/
-`mise run update`/`mise run security:sshd-harden` の明示タスクとして持つ方針にしている。
+ネットワークを伴う導入・更新は `mise run sync`、sudo を伴う sshd 設定は
+`mise run security:sshd-harden` の明示タスクとして持つ。
 
 ## アーキテクチャ
 
@@ -88,7 +76,7 @@ selene dot_config/nvim/
 ```
 dots/
 ├── .chezmoiexternal.toml     # 外部 git リポジトリ（tmux プラグイン）
-├── .chezmoiignore            # chezmoi でデプロイしないファイル（Brewfile, mise.toml, bootstrap.sh, scripts/等）
+├── .chezmoiignore            # chezmoi でデプロイしないファイル（Brewfile, mise.toml, scripts/等）
 ├── dot_agents/skills/        # → ~/.agents/skills/ (Claude Code / Codex 共通 skill の正本)
 ├── dot_claude/               # → ~/.claude/ (Claude Code 設定と共通 skill へのリンク)
 ├── dot_codex/rules/          # → ~/.codex/rules/ (Codex execpolicy の許可コマンド定義)
@@ -112,7 +100,6 @@ dots/
 ├── scripts/codex-config-sync/  # chezmoi 配布対象外 (.chezmoiignore)。mise run sync から呼ぶ
 │   ├── sync.py                     # managed.toml を ~/.codex/config.toml へ tomlkit でマージ
 │   └── managed.toml                 # dots が宣言する Codex 共通設定 (未知キー/Desktop stateは触らない)
-├── bootstrap.sh               # 初回のみ。Homebrew/mise を用意して `mise run install` へ引き渡す
 ├── Brewfile                  # Homebrew パッケージ定義（chezmoi管理外）
 ├── mise.toml                 # mise タスク定義（chezmoi管理外）
 └── selene.toml               # Lua linter 設定（neovim標準, global_usage/unused_variable=deny）
