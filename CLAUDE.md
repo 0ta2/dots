@@ -8,10 +8,10 @@
 
 ## よく使うコマンド
 
-公開タスクは `mise.toml` の次の入口に限定する:
+`mise.toml` で公開しているタスクは次のとおりです。
 
 ```bash
-mise run sync                  # 更新・限定導入・設定反映・成功後の mise 整理
+mise run sync                  # 取得・導入・更新・設定反映・不要なmiseバージョンの整理
 mise run chezmoi:apply          # ドットファイルの反映
 mise run chezmoi:diff           # 差分確認
 mise run chezmoi:status         # status 確認
