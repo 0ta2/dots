@@ -14,10 +14,6 @@ mise trust
 mise run sync
 ```
 
-リポジトリの `Brewfile` を使う。`BREWFILE` の export や事前の全体 apply は不要。
-Brewfile の App Store アプリには App Store のログイン、Claude プラグインには Claude Code 2.1.292 以降、Claude の認証・
-marketplace へのアクセスが必要。Codex のログインと任意の追加プラグイン導入は自分で行う。
-
 ## 日常のコマンド
 
 ```bash
