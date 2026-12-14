@@ -15,7 +15,7 @@ mise run sync
 ```
 
 リポジトリの `Brewfile` を使う。`BREWFILE` の export や事前の全体 apply は不要。
-Brewfile の App Store アプリには App Store のログイン、Claude プラグインには Claude の認証・
+Brewfile の App Store アプリには App Store のログイン、Claude プラグインには Claude Code 2.1.292 以降、Claude の認証・
 marketplace へのアクセスが必要。Codex のログインと任意の追加プラグイン導入は自分で行う。
 
 ## 日常のコマンド
@@ -25,42 +25,7 @@ cd ~/ghq/github.com/0ta2/dots
 mise run sync
 ```
 
-`sync` の手順は `mise.toml` の `tasks.sync.run` に記述している。
-
-1. `git pull --ff-only` で更新する。同期定義の変更は次回の実行から使う。
-2. `chezmoi apply` で設定全体と管理対象スキル・リンクを反映する。
-3. Brewfile に列挙された対象を導入・更新する。
-4. `mise install` で不足ツールを導入する。
-5. `mise upgrade --no-prune` で設定の範囲内を更新する。固定バージョンは変更しない。
-6. dots の Claude 設定で有効なプラグインを user scope へ導入する。
-7. Codex の共通設定を既存設定にマージする。
-8. 先行コマンドの成功後に `mise prune --tools` で不要バージョンを整理する。
-
-mise の通常の自動整理は抑止しない。
-Homebrew の強制整理、Brewfile 外の全件更新、gh 拡張・uv tool・skills の全件更新は行わない。
-通常の `chezmoi apply` は既存のユーザー別除外に従う。
-失敗原因を解消したら同じ `mise run sync` を再実行する。
-導入済みの Claude プラグインの扱いは CLI に任せる。更新・設定反映は段階的で、失敗時の巻き戻しは行わない。
-
-Claude の初回起動時の自動取得には依存せず、`sync` が不足分の導入完了まで待つ。
-未登録 marketplace の追加と導入には Claude Code 2.1.292 以降の
-[`plugin install --marketplace`](https://code.claude.com/docs/en/plugins/install#add-and-install-from-your-shell) を使う。
-
-公開タスクは `sync`、`chezmoi:apply/add/template/diff/status`、
-`security:sshd-harden` のみ。`chezmoi:apply` は設定反映だけを行い、
-`security:sshd-harden` は引き続き sudo を伴う手動実行専用。
-
-```bash
-mise run chezmoi:diff
-mise run chezmoi:status
-mise run chezmoi:apply
-```
-
-直接実行するときもソースを指定する。
-
-```bash
-chezmoi --source="$HOME/ghq/github.com/0ta2/dots" apply
-```
+`sync` の実行順は [`mise.toml`](mise.toml) の `tasks.sync.run` に定義している。
 
 ## mac セットアップ
 
