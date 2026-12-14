@@ -1,7 +1,3 @@
-[settings]
-# 途中の遅延自動整理を止め、sync 最後の prune へ限定する。
-upgrade.auto_prune = false
-
 [vars]
 source = '{{config_root}}'
 
@@ -30,12 +26,11 @@ description = "dots・管理ツール・スキルを更新して反映し、成�
 dir = "{{vars.source}}"
 run = [
     "git pull --ff-only",
-    'chezmoi --source="{{vars.source}}" apply --parent-dirs "$HOME/.config/mise/config.toml"',
-    'env -u HOMEBREW_BUNDLE_INSTALL_CLEANUP -u HOMEBREW_BUNDLE_FORCE_INSTALL_CLEANUP HOMEBREW_NO_INSTALL_CLEANUP=1 brew bundle install --upgrade --file="{{vars.source}}/Brewfile"',
+    'chezmoi --source="{{vars.source}}" apply',
+    'brew bundle install --upgrade --file="{{vars.source}}/Brewfile"',
     "mise install",
     "mise upgrade --no-prune",
     "mise exec -- npx --yes skills add herdrdev/herdr --skill herdr --global --agent claude-code --agent codex --yes",
-    'chezmoi --source="{{vars.source}}" apply',
     'mise exec -- bash "{{vars.source}}/scripts/sync-claude-plugins.sh" "{{vars.source}}/dot_claude/settings.json"',
     'mise exec -- "{{vars.source}}/scripts/codex-config-sync/sync.py"',
     "mise prune --tools",

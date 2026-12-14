@@ -30,17 +30,16 @@ mise run sync
 次の順で実行し、途中で失敗したらそこで止まる。
 
 1. `git pull --ff-only` で更新する。同期定義の変更は次回の実行から使う。
-2. mise 設定だけを先行反映する。
+2. `chezmoi apply` で設定全体と管理対象スキル・リンクを反映する。
 3. Brewfile に列挙された対象を導入・更新する。
 4. `mise install` で不足ツールを導入する。
 5. `mise upgrade --no-prune` で設定の範囲内を更新する。固定バージョンは変更しない。
 6. 外部スキルは宣言済みの `herdrdev/herdr` の `herdr` だけを同期する。
-7. `chezmoi apply` で設定全体と管理対象スキル・リンクを反映する。
-8. dots の Claude 設定で有効なプラグインを user scope へ導入する。
-9. Codex の共通設定を既存設定にマージする。
-10. 全工程の成功後だけ `mise prune --tools` で不要バージョンを整理する。
+7. dots の Claude 設定で有効なプラグインを user scope へ導入する。
+8. Codex の共通設定を既存設定にマージする。
+9. 先行コマンドの成功後に `mise prune --tools` で不要バージョンを整理する。
 
-mise の遅延自動整理もこのリポジトリでは無効にし、整理を最後へ限定する。
+mise の通常の自動整理は抑止しない。
 Homebrew の強制整理、Brewfile 外の全件更新、gh 拡張・uv tool・skills の全件更新は行わない。
 通常の `chezmoi apply` は既存のユーザー別除外に従う。
 失敗原因を解消したら同じ `mise run sync` を再実行する。
