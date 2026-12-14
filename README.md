@@ -6,7 +6,6 @@ macOS の Command Line Tools、GitHub の SSH 認証、Homebrew、chezmoi、mise
 Homebrew が未導入なら [公式手順](https://brew.sh/) に従って自分で導入する。
 
 ```bash
-# Apple Silicon の例。Intel Mac は /usr/local/bin/brew を使う
 eval "$(/opt/homebrew/bin/brew shellenv)"
 brew install chezmoi mise
 chezmoi init --source="$HOME/ghq/github.com/0ta2/dots" git@github.com:0ta2/dots.git
