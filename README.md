@@ -66,10 +66,6 @@ mise run chezmoi:apply
 chezmoi --source="$HOME/ghq/github.com/0ta2/dots" apply
 ```
 
-同期処理の検証は Python 3.8 以降・mise・chezmoi・jq がある環境で `python3 scripts/test-sync.py` を実行する。
-HOME・XDG・mise の状態を一時ディレクトリへ隔離し、実ツールの導入・更新・整理はスタブへ置き換える。
-mise 自体の動作は一時ディレクトリ内のダミーツールで確認する。
-
 ## mac セットアップ
 
 - 一般
