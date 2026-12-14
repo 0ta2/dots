@@ -12,11 +12,21 @@
 
 ```bash
 mise run sync                  # 取得・導入・更新・設定反映・不要なmiseバージョンの整理
+```
+
+### chezmoi
+
+```bash
 mise run chezmoi:apply          # ドットファイルの反映
 mise run chezmoi:diff           # 差分確認
-mise run chezmoi:status         # status 確認
+mise run chezmoi:status         # 管理状態の確認
 mise run chezmoi:add            # ファイルを管理下へ追加
 mise run chezmoi:template       # テンプレート化
+```
+
+### SSH設定
+
+```bash
 mise run security:sshd-harden   # sudo 必要、手動実行のみ
 ```
 
