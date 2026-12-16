@@ -27,7 +27,7 @@ dir = "{{vars.source}}"
 run = [
     "git pull --ff-only",
     'chezmoi --source="{{vars.source}}" apply',
-    'brew bundle install --upgrade --file="{{vars.source}}/Brewfile"',
+    'brew bundle install --upgrade --file="${BREWFILE:?}"',
     "mise install",
     "mise upgrade --no-prune",
     'mise exec -- bash "{{vars.source}}/scripts/sync-claude-plugins.sh" "{{vars.source}}/dot_claude/settings.json"',

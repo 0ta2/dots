@@ -11,6 +11,7 @@ brew install chezmoi mise
 chezmoi init --source="$HOME/ghq/github.com/0ta2/dots" git@github.com:0ta2/dots.git
 cd "$HOME/ghq/github.com/0ta2/dots"
 mise trust
+export BREWFILE="$PWD/Brewfile"
 mise run sync
 ```
 
