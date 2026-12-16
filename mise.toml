@@ -30,8 +30,15 @@ run = [
     'brew bundle install --upgrade --file="${BREWFILE:?}"',
     "mise install",
     "mise upgrade --no-prune",
-    'mise exec -- bash "{{vars.source}}/scripts/sync-claude-plugins.sh" "{{vars.source}}/dot_claude/settings.json"',
-    'mise exec -- "{{vars.source}}/scripts/codex-config-sync/sync.py"',
+    '''
+set -eu
+if [ "$(id -un)" = "0ta2" ]; then
+    mise exec -- bash "{{vars.source}}/scripts/sync-claude-plugins.sh" "{{vars.source}}/dot_claude/settings.json"
+    mise exec -- "{{vars.source}}/scripts/codex-config-sync/sync.py"
+else
+    echo "agent-settings-sync: skipped (local settings)"
+fi
+''',
     "mise prune --tools",
 ]
 
