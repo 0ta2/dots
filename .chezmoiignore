@@ -18,7 +18,5 @@ dot_config/nvim
 .claude
 .codex
 .copilot
-# Copilot の設定を含むため、ローカルのエディタ設定全体を保護する。
-Library/Application Support/Code/User/settings.json
 .config/herdr/scheduler
 {{ end }}
