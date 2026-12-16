@@ -14,10 +14,12 @@ dot_config/nvim
 .config/mise/config.toml
 {{   range list "brainstorming" "change-review" "clean-commits" "commit" "deep-research" "executing-plans" "pr" "source-primer" "systematic-debugging" "writing-plans" }}
 .agents/skills/{{ . }}
-.claude/skills/{{ . }}
 {{   end }}
-.claude/settings.json
-.claude/CLAUDE.md
-.codex/rules/personal.rules
+# エージェント設定はローカルで管理する（既配布ファイルも削除しない）。
+.claude
+.codex
+.copilot
+# Copilot の設定を含むため、ローカルのエディタ設定全体を保護する。
+Library/Application Support/Code/User/settings.json
 .config/herdr/scheduler
 {{ end }}
