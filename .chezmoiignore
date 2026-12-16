@@ -15,7 +15,6 @@ dot_config/nvim
 {{   range list "brainstorming" "change-review" "clean-commits" "commit" "deep-research" "executing-plans" "pr" "source-primer" "systematic-debugging" "writing-plans" }}
 .agents/skills/{{ . }}
 {{   end }}
-# エージェント設定はローカルで管理する（既配布ファイルも削除しない）。
 .claude
 .codex
 .copilot
