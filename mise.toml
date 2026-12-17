@@ -46,7 +46,7 @@ fi
 description = "未インストールのCodexプラグインを追加"
 run = '''
 set -eu
-installed=$(codex plugin list --json)
+installed=$(codex plugin list --marketplace openai-curated-remote --json)
 installed=$(printf '%s\n' "$installed" | jq -r '.installed[].pluginId')
 for plugin in \
     app-69ddbaba3fb48191a825f22c21b0599d@openai-curated-remote \
