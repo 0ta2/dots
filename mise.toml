@@ -43,20 +43,12 @@ fi
 ]
 
 [tasks."codex:plugins:install"]
-description = "未インストールのCodexプラグインを追加"
-run = '''
-set -eu
-installed=$(codex plugin list --marketplace openai-curated-remote --json)
-installed=$(printf '%s\n' "$installed" | jq -r '.installed[].pluginId')
-for plugin in \
-    app-69ddbaba3fb48191a825f22c21b0599d@openai-curated-remote \
-    app-6a8df1b568f08191af42b4e26e012044@openai-curated-remote \
-    github@openai-curated-remote; do
-    if ! printf '%s\n' "$installed" | grep -Fxq "$plugin"; then
-        codex plugin add "$plugin"
-    fi
-done
-'''
+description = "Codexプラグインを追加"
+run = [
+    "codex plugin add app-69ddbaba3fb48191a825f22c21b0599d@openai-curated-remote",
+    "codex plugin add app-6a8df1b568f08191af42b4e26e012044@openai-curated-remote",
+    "codex plugin add github@openai-curated-remote",
+]
 
 [tasks."security:sshd-harden"]
 description = "sshd をパスワード認証なし・鍵認証のみに制限する (sudo 必要、手動実行)"
