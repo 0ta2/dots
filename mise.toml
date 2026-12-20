@@ -45,8 +45,10 @@ fi
 [tasks."codex:plugins:install"]
 description = "Codexプラグインを追加"
 run = [
-    "codex plugin add app-69ddbaba3fb48191a825f22c21b0599d@openai-curated-remote", # TickTick
-    "codex plugin add app-6a8df1b568f08191af42b4e26e012044@openai-curated-remote", # Heptabase
+    # TickTick
+    "codex plugin add app-69ddbaba3fb48191a825f22c21b0599d@openai-curated-remote",
+    # Heptabase
+    "codex plugin add app-6a8df1b568f08191af42b4e26e012044@openai-curated-remote",
     "codex plugin add github@openai-curated-remote",
 ]
 
