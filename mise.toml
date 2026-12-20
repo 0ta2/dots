@@ -42,6 +42,16 @@ fi
     "mise prune --tools",
 ]
 
+[tasks."codex:plugins:install"]
+description = "Codexプラグインを追加"
+run = [
+    # TickTick
+    "codex plugin add app-69ddbaba3fb48191a825f22c21b0599d@openai-curated-remote",
+    # Heptabase
+    "codex plugin add app-6a8df1b568f08191af42b4e26e012044@openai-curated-remote",
+    "codex plugin add github@openai-curated-remote",
+]
+
 [tasks."security:sshd-harden"]
 description = "sshd をパスワード認証なし・鍵認証のみに制限する (sudo 必要、手動実行)"
 run = "~/.local/bin/dots-sshd-harden"
