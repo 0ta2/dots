@@ -1,6 +1,10 @@
 [vars]
 source = '{{config_root}}'
 
+# mise がリンクで配る設定ファイル (ここに無いものは chezmoi が配る)
+[dotfiles]
+"~/.config/starship.toml" = "dotfiles/starship.toml"
+
 [tasks."chezmoi:add"]
 description = "chezmoi管理下に置くファイルを追加"
 run = 'chezmoi --source="{{vars.source}}" add'
@@ -27,6 +31,7 @@ dir = "{{vars.source}}"
 run = [
     "git pull --ff-only",
     'chezmoi --source="{{vars.source}}" apply',
+    "mise dot apply --yes",
     'brew bundle install --upgrade --file="${BREWFILE:?}"',
     "mise install",
     "mise upgrade --no-prune",

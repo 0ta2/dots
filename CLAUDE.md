@@ -6,6 +6,9 @@
 
 [chezmoi](https://www.chezmoi.io/) で管理するドットファイルリポジトリです。chezmoi の命名規則に従ってファイルが `$HOME` へデプロイされます。
 
+mise の dotfiles 管理へ1つずつ移行中です。移行済みのファイルは `dotfiles/` に置き、`mise.toml` の `[dotfiles]` に
+書いたとおりにシンボリックリンクで配ります。1つのファイルを chezmoi と mise の両方で管理しないこと。
+
 ## よく使うコマンド
 
 `mise.toml` で公開しているタスクは次のとおりです。
@@ -23,6 +26,17 @@ mise run chezmoi:status         # 管理状態の確認
 mise run chezmoi:add            # ファイルを管理下へ追加
 mise run chezmoi:template       # テンプレート化
 ```
+
+### mise の dotfiles
+
+```bash
+mise dot status --verbose       # リンクの状態の確認
+mise dot apply                  # リンクの作成（sync からも実行）
+```
+
+リポジトリの中で実行する（外では `[dotfiles]` が読まれない）。リンク先はリポジトリのファイルなので、
+どちらを編集しても同じで、取り込みの作業は要らない。リンクの場所に実物のファイルがあると止まるので、
+中身を確かめてから `mise dot apply --force <path>` で置き換える（元のファイルは mise がバックアップに移す）。
 
 ### SSH設定
 
@@ -76,7 +90,7 @@ selene dot_config/nvim/
 ```
 dots/
 ├── .chezmoiexternal.toml     # 外部 git リポジトリ（tmux プラグイン）
-├── .chezmoiignore            # chezmoi でデプロイしないファイル（Brewfile, mise.toml, scripts/等）
+├── .chezmoiignore            # chezmoi でデプロイしないファイル（Brewfile, mise.toml, scripts/, dotfiles/等）
 ├── dot_agents/skills/        # → ~/.agents/skills/ (Claude Code / Codex 共通 skill の正本)
 ├── dot_claude/               # → ~/.claude/ (Claude Code 設定と共通 skill へのリンク)
 ├── dot_codex/rules/          # → ~/.codex/rules/ (Codex execpolicy の許可コマンド定義)
@@ -91,8 +105,9 @@ dots/
 │   ├── ghostty/              # Ghostty ターミナル設定
 │   ├── lazygit/              # lazygit設定
 │   ├── karabiner/            # Karabiner-Elements設定
-│   ├── zsh-abbr/             # zsh 略語設定
-│   └── starship.toml         # Starship プロンプト設定
+│   └── zsh-abbr/             # zsh 略語設定
+├── dotfiles/                 # mise がリンクで配る設定ファイル（chezmoi管理外）
+│   └── starship.toml             # → ~/.config/starship.toml
 ├── dot_local/bin/            # → ~/.local/bin/ （カスタムスクリプト）
 │   ├── executable_ta                    # カスタムスクリプト
 │   ├── executable_herdr-scheduler       # ~/.config/herdr/scheduler/*.md を launchd に登録し herdr 上の claude で実行
@@ -101,7 +116,7 @@ dots/
 │   ├── sync.py                     # managed.toml を ~/.codex/config.toml へ tomlkit でマージ
 │   └── managed.toml                 # dots が宣言する Codex 共通設定 (未知キー/Desktop stateは触らない)
 ├── Brewfile                  # Homebrew パッケージ定義（chezmoi管理外）
-├── mise.toml                 # mise タスク定義（chezmoi管理外）
+├── mise.toml                 # mise タスクとリンクの定義（chezmoi管理外）
 └── selene.toml               # Lua linter 設定（neovim標準, global_usage/unused_variable=deny）
 ```
 
