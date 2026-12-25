@@ -76,7 +76,7 @@ selene dot_config/nvim/
 ```
 dots/
 ├── .chezmoiexternal.toml     # 外部 git リポジトリ（tmux プラグイン）
-├── .chezmoiignore            # chezmoi でデプロイしないファイル（Brewfile, mise.toml, scripts/等）
+├── .chezmoiignore            # chezmoi でデプロイしないファイル（Brewfile, mise.toml, scripts/, dotfiles/等）
 ├── dot_agents/skills/        # → ~/.agents/skills/ (Claude Code / Codex 共通 skill の正本)
 ├── dot_claude/               # → ~/.claude/ (Claude Code 設定と共通 skill へのリンク)
 ├── dot_codex/rules/          # → ~/.codex/rules/ (Codex execpolicy の許可コマンド定義)
@@ -91,6 +91,7 @@ dots/
 │   ├── lazygit/              # lazygit設定
 │   ├── karabiner/            # Karabiner-Elements設定
 │   └── zsh-abbr/             # zsh 略語設定
+├── dotfiles/                 # mise.toml の [dotfiles] でリンクして配る（chezmoi管理外）
 ├── dot_local/bin/            # → ~/.local/bin/ （カスタムスクリプト）
 │   ├── executable_ta                    # カスタムスクリプト
 │   ├── executable_herdr-scheduler       # ~/.config/herdr/scheduler/*.md を launchd に登録し herdr 上の claude で実行
