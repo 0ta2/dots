@@ -8,6 +8,7 @@ mise.toml
 selene.toml
 selene-nvim.yml
 scripts
+dotfiles
 dot_config/nvim
 
 {{ if ne .chezmoi.username "0ta2" }}
