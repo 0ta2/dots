@@ -3,6 +3,7 @@ source = '{{config_root}}'
 
 # mise がリンクで配る設定ファイル (ここに無いものは chezmoi が配る)
 [dotfiles]
+"~/.config/ghostty" = "dotfiles/ghostty"
 "~/.config/starship.toml" = "dotfiles/starship.toml"
 
 [tasks."chezmoi:add"]

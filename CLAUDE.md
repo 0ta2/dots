@@ -102,12 +102,10 @@ dots/
 │   ├── tmux/                 # tmux設定
 │   ├── git/                  # Git設定
 │   ├── mise/                 # mise設定
-│   ├── ghostty/              # Ghostty ターミナル設定
 │   ├── lazygit/              # lazygit設定
 │   ├── karabiner/            # Karabiner-Elements設定
 │   └── zsh-abbr/             # zsh 略語設定
-├── dotfiles/                 # mise がリンクで配る設定ファイル（chezmoi管理外）
-│   └── starship.toml             # → ~/.config/starship.toml
+├── dotfiles/                 # mise がリンクで配る設定ファイル（配り先は mise.toml の [dotfiles]）
 ├── dot_local/bin/            # → ~/.local/bin/ （カスタムスクリプト）
 │   ├── executable_ta                    # カスタムスクリプト
 │   ├── executable_herdr-scheduler       # ~/.config/herdr/scheduler/*.md を launchd に登録し herdr 上の claude で実行
