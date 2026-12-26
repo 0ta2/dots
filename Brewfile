@@ -1,6 +1,6 @@
 # font
-cask "font-hackgen-nerd"
 cask "font-moralerspace"
+cask "font-moralerspace-hw"
 
 # cli
 brew "git"
