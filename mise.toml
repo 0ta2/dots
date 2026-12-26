@@ -1,8 +1,10 @@
+min_version = "2026.12.16"
+
 [vars]
 source = '{{config_root}}'
 
-# mise がリンクで配る設定ファイル (ここに無いものは chezmoi が配る)
 [dotfiles]
+"~/.config/ghostty" = "dotfiles/ghostty"
 "~/.config/starship.toml" = "dotfiles/starship.toml"
 
 [tasks."chezmoi:add"]
@@ -31,7 +33,7 @@ dir = "{{vars.source}}"
 run = [
     "git pull --ff-only",
     'chezmoi --source="{{vars.source}}" apply',
-    "mise dot apply --yes",
+    "mise dot apply --force --yes",
     'brew bundle install --upgrade --file="${BREWFILE:?}"',
     "mise install",
     "mise upgrade --no-prune",
