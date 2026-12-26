@@ -1,5 +1,4 @@
 # font
-cask "font-hackgen-nerd"
 cask "font-moralerspace"
 
 # cli
